@@ -1,0 +1,8 @@
+import tensorflow as tf
+import numpy as np
+import matplotlib.pyplot as plt
+
+print("TensorFlow:", tf.__version__)
+print("NumPy:", np.__version__)
+
+print("\nDigitLab environment is ready!")

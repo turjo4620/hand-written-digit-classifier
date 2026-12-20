@@ -1,0 +1,998 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>DigitLab | Handwritten Digit Recognition</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0f172a;
+            color: #f8fafc;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 35px 20px;
+        }
+
+        .main-container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        /* Header */
+
+        header {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        h1 {
+            font-size: 40px;
+            color: #60a5fa;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            font-size: 15px;
+        }
+
+        /* Main workspace */
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            align-items: stretch;
+        }
+
+        .panel {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 16px;
+            padding: 25px;
+            min-width: 0;
+        }
+
+        .panel h2 {
+            font-size: 21px;
+            margin-top: 0;
+            margin-bottom: 22px;
+            color: #e2e8f0;
+        }
+
+        /* Drawing canvas */
+
+        .drawing-area {
+            display: flex;
+            justify-content: center;
+        }
+
+        canvas {
+            display: block;
+            width: 280px;
+            height: 280px;
+            max-width: 100%;
+            background: black;
+            border: 2px solid #60a5fa;
+            border-radius: 12px;
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        .drawing-hint {
+            color: #94a3b8;
+            font-size: 13px;
+            margin-top: 12px;
+        }
+
+        /* Buttons */
+
+        .button-group {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 22px;
+        }
+
+        button {
+            padding: 12px 22px;
+            border: none;
+            border-radius: 8px;
+            background: #2563eb;
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .clear-button {
+            background: #475569;
+        }
+
+        .clear-button:hover {
+            background: #334155;
+        }
+
+        /* Prediction summary */
+
+        .prediction-summary {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 28px;
+        }
+
+        .result-card {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 20px 10px;
+            text-align: center;
+        }
+
+        .result-card h3 {
+            font-size: 13px;
+            color: #94a3b8;
+            margin: 0 0 12px;
+        }
+
+        .result-card p {
+            font-size: 36px;
+            font-weight: bold;
+            color: #34d399;
+            margin: 0;
+            overflow-wrap: anywhere;
+        }
+
+        /* Probability chart */
+
+        .chart-title {
+            color: #e2e8f0;
+            font-size: 17px;
+            margin-bottom: 22px;
+        }
+
+        .probability-row {
+            display: grid;
+            grid-template-columns: 22px minmax(0, 1fr) 75px;
+            align-items: center;
+            gap: 12px;
+            margin: 16px 0;
+        }
+
+        .digit-label {
+            font-size: 14px;
+            font-weight: bold;
+            color: #cbd5e1;
+        }
+
+        .bar-background {
+            height: 13px;
+            background: #334155;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .probability-bar {
+            height: 100%;
+            width: 0%;
+            background: #64748b;
+            border-radius: 20px;
+            transition: width 0.7s ease;
+        }
+
+        .probability-bar.predicted {
+            background: #10b981;
+        }
+
+        .probability-value {
+            font-size: 12px;
+            text-align: right;
+            color: #cbd5e1;
+        }
+
+        /* Empty state */
+
+        .empty-state {
+            text-align: center;
+            padding: 35px 10px;
+            color: #64748b;
+        }
+
+        .empty-icon {
+            font-size: 45px;
+            margin-bottom: 12px;
+        }
+
+        /* Status */
+
+        .status-message {
+            text-align: center;
+            color: #fbbf24;
+            font-size: 13px;
+            min-height: 18px;
+            margin-top: 18px;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 35px;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        /* Responsive */
+
+        @media (max-width: 750px) {
+
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+
+            .panel {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 33px;
+            }
+
+        }
+
+        @media (max-width: 400px) {
+
+            .prediction-summary {
+                grid-template-columns: 1fr;
+            }
+
+            .probability-row {
+                grid-template-columns: 20px minmax(0, 1fr) 65px;
+                gap: 8px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <div class="main-container">
+
+        <!-- HEADER -->
+
+        <header>
+
+            <h1>DigitLab</h1>
+
+            <p class="subtitle">
+                Draw. Predict. Understand.
+            </p>
+
+        </header>
+
+
+        <!-- MAIN WORKSPACE -->
+
+        <div class="workspace">
+
+
+            <!-- LEFT PANEL: DRAWING -->
+
+            <section class="panel">
+
+                <h2>Draw Your Digit</h2>
+
+                <div class="drawing-area">
+
+                    <canvas
+                        id="drawingCanvas"
+                        width="280"
+                        height="280">
+                    </canvas>
+
+                </div>
+
+                <p class="drawing-hint">
+                    Draw a handwritten digit from 0 to 9.
+                </p>
+
+                <div class="button-group">
+
+                    <button
+                        id="clearButton"
+                        class="clear-button">
+
+                        Clear Canvas
+
+                    </button>
+
+                    <button id="predictButton">
+
+                        Predict Digit
+
+                    </button>
+
+                </div>
+
+                <p
+                    id="statusMessage"
+                    class="status-message">
+                </p>
+
+            </section>
+
+
+
+            <!-- RIGHT PANEL: PREDICTION RESULTS -->
+
+            <section class="panel">
+
+                <h2>Prediction Results</h2>
+
+                <div class="prediction-summary">
+
+                    <div class="result-card">
+
+                        <h3>Predicted Digit</h3>
+
+                        <p id="predictedDigit">-</p>
+
+                    </div>
+
+                    <div class="result-card">
+
+                        <h3>Confidence</h3>
+
+                        <p id="confidence">-</p>
+
+                    </div>
+
+                </div>
+
+                <h3 class="chart-title">
+                    Probability Distribution
+                </h3>
+
+                <div id="probabilityChart">
+
+                    <div class="empty-state">
+
+                        <div class="empty-icon">📊</div>
+
+                        <p>
+                            Your probability distribution
+                            will appear here.
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+        </div>
+
+
+        <!-- FOOTER -->
+
+        <div class="footer">
+
+            DigitLab | Powered by TensorFlow and FastAPI
+
+        </div>
+
+    </div>
+
+
+
+    <script>
+
+
+        // =========================================
+        // 1. GET HTML ELEMENTS
+        // =========================================
+
+        const canvas = document.getElementById("drawingCanvas");
+
+        const ctx = canvas.getContext("2d");
+
+        const clearButton = document.getElementById("clearButton");
+
+        const predictButton = document.getElementById("predictButton");
+
+        const predictedDigitElement =
+            document.getElementById("predictedDigit");
+
+        const confidenceElement =
+            document.getElementById("confidence");
+
+        const probabilityChart =
+            document.getElementById("probabilityChart");
+
+        const statusMessage =
+            document.getElementById("statusMessage");
+
+
+        // =========================================
+        // 2. DRAWING FUNCTIONALITY
+        // =========================================
+
+        let isDrawing = false;
+
+
+        // Convert browser coordinates to canvas coordinates
+
+        function getCanvasPosition(event) {
+
+            const rect = canvas.getBoundingClientRect();
+
+            return {
+
+                x: (event.clientX - rect.left) *
+                    (canvas.width / rect.width),
+
+                y: (event.clientY - rect.top) *
+                    (canvas.height / rect.height)
+
+            };
+
+        }
+
+
+        // Start drawing
+
+        canvas.addEventListener("pointerdown", (event) => {
+
+            event.preventDefault();
+
+            isDrawing = true;
+
+            canvas.setPointerCapture(event.pointerId);
+
+            const position = getCanvasPosition(event);
+
+            ctx.beginPath();
+
+            ctx.moveTo(position.x, position.y);
+
+            // Draw a dot for a single click/tap
+
+            ctx.lineTo(position.x + 0.1, position.y + 0.1);
+
+            ctx.strokeStyle = "white";
+
+            ctx.lineWidth = 18;
+
+            ctx.lineCap = "round";
+
+            ctx.lineJoin = "round";
+
+            ctx.stroke();
+
+        });
+
+
+        // Continue drawing
+
+        canvas.addEventListener("pointermove", (event) => {
+
+            if (!isDrawing) return;
+
+            event.preventDefault();
+
+            const position = getCanvasPosition(event);
+
+            ctx.lineTo(position.x, position.y);
+
+            ctx.strokeStyle = "white";
+
+            ctx.lineWidth = 18;
+
+            ctx.lineCap = "round";
+
+            ctx.lineJoin = "round";
+
+            ctx.stroke();
+
+        });
+
+
+        // Stop drawing
+
+        function stopDrawing() {
+
+            isDrawing = false;
+
+            ctx.closePath();
+
+        }
+
+
+        canvas.addEventListener("pointerup", stopDrawing);
+
+        canvas.addEventListener("pointercancel", stopDrawing);
+
+
+        // =========================================
+        // 3. IMAGE PREPROCESSING
+        // =========================================
+
+        function preprocessImage() {
+
+            // Read original canvas pixels
+
+            const originalData = ctx.getImageData(
+                0,
+                0,
+                canvas.width,
+                canvas.height
+            );
+
+            const data = originalData.data;
+
+
+            // Find digit boundaries
+
+            let minX = canvas.width;
+
+            let minY = canvas.height;
+
+            let maxX = -1;
+
+            let maxY = -1;
+
+
+            for (let y = 0; y < canvas.height; y++) {
+
+                for (let x = 0; x < canvas.width; x++) {
+
+                    const index = (y * canvas.width + x) * 4;
+
+                    const brightness = data[index];
+
+
+                    if (brightness > 20) {
+
+                        minX = Math.min(minX, x);
+
+                        minY = Math.min(minY, y);
+
+                        maxX = Math.max(maxX, x);
+
+                        maxY = Math.max(maxY, y);
+
+                    }
+
+                }
+
+            }
+
+
+            // Check whether canvas is empty
+
+            if (maxX === -1) {
+
+                return null;
+
+            }
+
+
+            // Calculate bounding box
+
+            const width = maxX - minX + 1;
+
+            const height = maxY - minY + 1;
+
+
+            // Create 28 x 28 canvas
+
+            const tempCanvas = document.createElement("canvas");
+
+            tempCanvas.width = 28;
+
+            tempCanvas.height = 28;
+
+            const tempCtx = tempCanvas.getContext("2d");
+
+
+            // Black background
+
+            tempCtx.fillStyle = "black";
+
+            tempCtx.fillRect(0, 0, 28, 28);
+
+
+            // Preserve aspect ratio
+
+            const scale = 20 / Math.max(width, height);
+
+            const newWidth = width * scale;
+
+            const newHeight = height * scale;
+
+
+            // Center digit
+
+            const offsetX = (28 - newWidth) / 2;
+
+            const offsetY = (28 - newHeight) / 2;
+
+
+            // Draw cropped and resized digit
+
+            tempCtx.drawImage(
+
+                canvas,
+
+                minX,
+                minY,
+                width,
+                height,
+
+                offsetX,
+                offsetY,
+                newWidth,
+                newHeight
+
+            );
+
+
+            // Extract pixel data
+
+            const imageData = tempCtx.getImageData(
+                0,
+                0,
+                28,
+                28
+            );
+
+
+            const pixels = [];
+
+
+            for (
+                let i = 0;
+                i < imageData.data.length;
+                i += 4
+            ) {
+
+                pixels.push(imageData.data[i] / 255);
+
+            }
+
+
+            console.log("Preprocessing completed!");
+
+            console.log("Original bounding box:", {
+                minX,
+                minY,
+                maxX,
+                maxY
+            });
+
+            console.log("Processed image dimensions: 28 x 28");
+
+            console.log("Total pixel values:", pixels.length);
+
+
+            return pixels;
+
+        }
+
+
+
+        // =========================================
+        // 4. DISPLAY PREDICTION
+        // =========================================
+
+        function displayPrediction(result) {
+
+            const predictedDigit = result.predicted_digit;
+
+            const confidence = result.confidence;
+
+            const probabilities = result.probabilities;
+
+
+            // Validate API response
+
+            if (
+                !Number.isInteger(predictedDigit) ||
+                predictedDigit < 0 ||
+                predictedDigit > 9 ||
+                !Array.isArray(probabilities) ||
+                probabilities.length !== 10
+            ) {
+
+                throw new Error("Invalid prediction response.");
+
+            }
+
+
+            // Display predicted digit
+
+            predictedDigitElement.textContent = predictedDigit;
+
+
+            // Display confidence
+
+            confidenceElement.textContent =
+                (confidence * 100).toFixed(2) + "%";
+
+
+            // Clear previous chart
+
+            probabilityChart.innerHTML = "";
+
+
+            // Generate probability bars
+
+            probabilities.forEach((probability, digit) => {
+
+                const percentage = probability * 100;
+
+
+                const row = document.createElement("div");
+
+                row.className = "probability-row";
+
+
+                // Digit label
+
+                const digitLabel = document.createElement("span");
+
+                digitLabel.className = "digit-label";
+
+                digitLabel.textContent = digit;
+
+
+                // Bar background
+
+                const barBackground =
+                    document.createElement("div");
+
+                barBackground.className = "bar-background";
+
+
+                // Probability bar
+
+                const bar = document.createElement("div");
+
+                bar.className = "probability-bar";
+
+
+                if (digit === predictedDigit) {
+
+                    bar.classList.add("predicted");
+
+                }
+
+
+                bar.style.width =
+                    Math.max(0, Math.min(100, percentage)) + "%";
+
+
+                // Percentage value
+
+                const value = document.createElement("span");
+
+                value.className = "probability-value";
+
+                value.textContent =
+                    percentage.toFixed(2) + "%";
+
+
+                // Assemble row
+
+                barBackground.appendChild(bar);
+
+                row.appendChild(digitLabel);
+
+                row.appendChild(barBackground);
+
+                row.appendChild(value);
+
+
+                probabilityChart.appendChild(row);
+
+            });
+
+        }
+
+
+
+        // =========================================
+        // 5. PREDICTION BUTTON
+        // =========================================
+
+        predictButton.addEventListener("click", async () => {
+
+
+            // Preprocess image
+
+            const pixels = preprocessImage();
+
+
+            // Check empty canvas
+
+            if (pixels === null) {
+
+                statusMessage.textContent =
+                    "Please draw a digit first.";
+
+                return;
+
+            }
+
+
+            // Loading state
+
+            predictButton.disabled = true;
+
+            predictButton.textContent = "Predicting...";
+
+            statusMessage.textContent =
+                "Analyzing your handwriting...";
+
+
+            try {
+
+
+                // Send request to FastAPI
+
+                const response = await fetch(
+
+                    "http://127.0.0.1:8000/predict",
+
+                    {
+
+                        method: "POST",
+
+                        headers: {
+
+                            "Content-Type": "application/json"
+
+                        },
+
+                        body: JSON.stringify({
+
+                            pixels: pixels
+
+                        })
+
+                    }
+
+                );
+
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        "Prediction request failed: " +
+                        response.status
+                    );
+
+                }
+
+
+                // Receive prediction
+
+                const result = await response.json();
+
+
+                console.log("Prediction result:", result);
+
+
+                // Update dashboard
+
+                displayPrediction(result);
+
+
+                statusMessage.textContent =
+                    "Prediction completed successfully!";
+
+            }
+
+
+            catch (error) {
+
+                console.error("Prediction Error:", error);
+
+                statusMessage.textContent =
+                    "Unable to predict. Please check the API server.";
+
+            }
+
+
+            finally {
+
+                predictButton.disabled = false;
+
+                predictButton.textContent = "Predict Digit";
+
+            }
+
+        });
+
+
+
+        // =========================================
+        // 6. CLEAR BUTTON
+        // =========================================
+
+        clearButton.addEventListener("click", () => {
+
+
+            // Clear canvas
+
+            ctx.clearRect(
+
+                0,
+                0,
+                canvas.width,
+                canvas.height
+
+            );
+
+
+            // Reset prediction
+
+            predictedDigitElement.textContent = "-";
+
+            confidenceElement.textContent = "-";
+
+
+            // Reset probability chart
+
+            probabilityChart.innerHTML = `
+
+                <div class="empty-state">
+
+                    <div class="empty-icon">📊</div>
+
+                    <p>
+                        Your probability distribution
+                        will appear here.
+                    </p>
+
+                </div>
+
+            `;
+
+
+            // Clear status
+
+            statusMessage.textContent = "";
+
+        });
+
+
+    </script>
+
+</body>
+
+</html>
